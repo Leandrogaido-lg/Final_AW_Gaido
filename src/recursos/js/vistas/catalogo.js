@@ -1,8 +1,7 @@
-// Vista: catálogo. Renderiza las secciones, filtra, busca y ordena.
-import { productos, secciones } from "../datos/productos.js";
+// Vista del catálogo: carga, filtra y muestra los productos.
 import { crearElemento, normalizar } from "../utilidades.js";
 import { crearTarjeta } from "./tarjeta.js";
- 
+
 const ordenadores = {
     relevancia: () => 0,
     precio_asc: (a, b) => a.precio - b.precio,
@@ -10,14 +9,16 @@ const ordenadores = {
     nombre_asc: (a, b) => a.nombre.localeCompare(b.nombre, "es"),
     nombre_desc: (a, b) => b.nombre.localeCompare(a.nombre, "es"),
 };
- 
+
 function leerFiltros(form) {
     const datos = new FormData(form);
     const categorias = new Set(datos.getAll("categoria"));
-    // El select superior de categoría también filtra.
-    const catSelect = datos.get("categoria_busqueda");
-    if (catSelect) categorias.add(catSelect);
- 
+
+    const categoriaSelect = datos.get("categoria_busqueda");
+    if (categoriaSelect) {
+        categorias.add(categoriaSelect);
+    }
+
     return {
         texto: normalizar(datos.get("buscar") ?? "").trim(),
         categorias,
@@ -26,50 +27,111 @@ function leerFiltros(form) {
         orden: datos.get("orden") ?? "relevancia",
     };
 }
- 
-function filtrarProductos(filtros) {
+
+function filtrarProductos(productos, filtros) {
+    const comparar = ordenadores[filtros.orden] ?? ordenadores.relevancia;
+
     return productos
-        .filter((p) => !filtros.texto || normalizar(p.nombre + " " + p.detalle).includes(filtros.texto))
-        .filter((p) => filtros.categorias.size === 0 || filtros.categorias.has(p.categoria))
-        .filter((p) => filtros.origenes.size === 0 || filtros.origenes.has(p.origen))
-        .filter((p) => p.precio <= filtros.precioMax)
-        .sort(ordenadores[filtros.orden]);
+        .filter((producto) =>
+            !filtros.texto ||
+            normalizar(producto.nombre + " " + producto.detalle)
+                .includes(filtros.texto)
+        )
+        .filter((producto) =>
+            filtros.categorias.size === 0 ||
+            filtros.categorias.has(producto.categoria)
+        )
+        .filter((producto) =>
+            filtros.origenes.size === 0 ||
+            filtros.origenes.has(producto.origen)
+        )
+        .filter((producto) => producto.precio <= filtros.precioMax)
+        .sort(comparar);
 }
- 
-function renderizar(contenedor, lista) {
+
+function renderizar(contenedor, lista, secciones) {
     contenedor.replaceChildren();
- 
+
     if (lista.length === 0) {
-        contenedor.append(crearElemento("p", "catalogo__vacio", "No encontramos productos con esos filtros."));
+        contenedor.append(
+            crearElemento(
+                "p",
+                "catalogo__vacio",
+                "No encontramos productos con esos filtros."
+            )
+        );
         return;
     }
- 
-    for (const { id, titulo } of secciones) {
-        const deLaSeccion = lista.filter((p) => p.seccion === id);
-        if (deLaSeccion.length === 0) continue;
- 
+
+    for (const seccionInfo of secciones) {
+        const productosSeccion = lista.filter(
+            (producto) => producto.seccion === seccionInfo.id
+        );
+
+        if (productosSeccion.length === 0) continue;
+
         const seccion = crearElemento("section", "seccion categoria");
         const grilla = crearElemento("div", "grilla");
-        grilla.append(...deLaSeccion.map(crearTarjeta));
-        seccion.append(crearElemento("h2", "seccion__titulo", titulo), grilla);
+
+        grilla.append(...productosSeccion.map(crearTarjeta));
+
+        seccion.append(
+            crearElemento("h2", "seccion__titulo", seccionInfo.titulo),
+            grilla
+        );
+
         contenedor.append(seccion);
     }
 }
- 
-export function iniciarCatalogo() {
-    const form = document.querySelector(".buscador__form");
+
+export async function iniciarCatalogo() {
+    const formulario = document.querySelector(".buscador__form");
     const contenedor = document.querySelector("#catalogo");
     const salidaPrecio = document.querySelector("#precio-valor");
- 
-    const actualizar = () => {
-        const filtros = leerFiltros(form);
-        if (salidaPrecio) salidaPrecio.textContent = "Hasta $" + filtros.precioMax.toLocaleString("es-AR");
-        renderizar(contenedor, filtrarProductos(filtros));
-    };
- 
-    form.addEventListener("input", actualizar);
-    form.addEventListener("submit", (e) => e.preventDefault());
-    form.addEventListener("reset", () => setTimeout(actualizar));
- 
-    actualizar();
+
+    if (!formulario || !contenedor) return;
+
+    try {
+        const respuesta = await fetch(
+            "./recursos/js/datos/productos.json"
+        );
+
+        if (!respuesta.ok) {
+            throw new Error("No se pudieron cargar los productos.");
+        }
+
+        const datos = await respuesta.json();
+        const productos = datos.productos;
+        const secciones = datos.secciones;
+
+        const actualizarCatalogo = () => {
+            const filtros = leerFiltros(formulario);
+
+            if (salidaPrecio) {
+                salidaPrecio.textContent =
+                    "Hasta $" + filtros.precioMax.toLocaleString("es-AR");
+            }
+
+            const productosFiltrados = filtrarProductos(productos, filtros);
+
+            renderizar(contenedor, productosFiltrados, secciones);
+        };
+
+        formulario.addEventListener("input", actualizarCatalogo);
+
+        formulario.addEventListener("submit", (evento) => {
+            evento.preventDefault();
+        });
+
+        formulario.addEventListener("reset", () => {
+            setTimeout(actualizarCatalogo);
+        });
+
+        actualizarCatalogo();
+    } catch (error) {
+        contenedor.textContent =
+            "No pudimos cargar los productos. Intentá nuevamente más tarde.";
+
+        console.error("Error al cargar el catálogo:", error);
+    }
 }
