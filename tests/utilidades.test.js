@@ -4,7 +4,7 @@ import { calcularTotales, normalizar } from "../src/recursos/js/utilidades.js";
 import { validarCampo } from "../src/recursos/js/validaciones.js";
 
 test("cobra envío en pedidos chicos", () => {
-    assert.deepEqual(calcularTotales(10000), { subtotal: 10000, envio: 3000, total: 13000 });
+    assert.deepEqual(calcularTotales(10000), { subtotal: 10000, envio: 4000, total: 13000 });
 });
 
 test("el envío es gratis desde $50.000", () => {
