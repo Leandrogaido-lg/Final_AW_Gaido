@@ -23,3 +23,19 @@ export function crearElemento(etiqueta, clase, texto) {
 export function normalizar(texto) {
     return texto.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 }
+
+export const NUMERO_WHATSAPP = "2974242572";
+
+export function crearEnlaceWhatsApp(pedido, numero = NUMERO_WHATSAPP) {
+    const mensaje = [
+        `Pedido ${pedido.numero} - Molido Café`,
+        ...pedido.items.map((i) => `${i.cantidad} x ${i.nombre} (${formatearPrecio(i.subtotal)})`),
+        `Envío: ${formatearPrecio(pedido.envio)}`,
+        `Total: ${formatearPrecio(pedido.total)}`,
+        `Cliente: ${pedido.cliente.nombre} - ${pedido.cliente.telefono}`,
+        `Dirección: ${pedido.cliente.direccion}`,
+        `Pago: ${pedido.cliente.pago}`,
+        pedido.cliente.notas ? `Notas: ${pedido.cliente.notas}` : "",
+    ].filter(Boolean).join("\n");
+    return `https://wa.me/${numero}?text=${encodeURIComponent(mensaje)}`;
+}

@@ -1,6 +1,8 @@
 
 // Estado del carrito. Se guarda en localStorage para sobrevivir entre páginas.
-import { productos } from "./datos/productos.js";
+// Los productos salen del JSON (simula una API REST).
+const URL_PRODUCTOS = new URL("./datos/productos.json", import.meta.url);
+let productos = [];
  
 const CLAVE = "molido-carrito";
 const CLAVE_PEDIDO = "molido-ultimo-pedido";
@@ -18,6 +20,14 @@ function guardar(items) {
     document.dispatchEvent(new CustomEvent("carrito:cambio"));
 }
  
+export async function cargarDatos() {
+    const respuesta = await fetch(URL_PRODUCTOS);
+    if (!respuesta.ok) throw new Error("No se pudieron cargar los productos.");
+    const datos = await respuesta.json();
+    productos = datos.productos;
+    return datos;
+}
+
 export function agregarAlCarrito(id) {
     const items = leer();
     const item = items.find((i) => i.id === id);
@@ -71,4 +81,3 @@ export function leerPedido() {
         return null;
     }
 }
- 

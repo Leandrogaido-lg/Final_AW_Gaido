@@ -1,5 +1,6 @@
 // Vista del catálogo: carga, filtra y muestra los productos.
-import { crearElemento, normalizar } from "../utilidades.js";
+import { cargarDatos } from "../almacen.js";
+import { crearElemento, formatearPrecio, normalizar } from "../utilidades.js";
 import { crearTarjeta } from "./tarjeta.js";
 
 const ordenadores = {
@@ -12,16 +13,9 @@ const ordenadores = {
 
 function leerFiltros(form) {
     const datos = new FormData(form);
-    const categorias = new Set(datos.getAll("categoria"));
-
-    const categoriaSelect = datos.get("categoria_busqueda");
-    if (categoriaSelect) {
-        categorias.add(categoriaSelect);
-    }
-
     return {
         texto: normalizar(datos.get("buscar") ?? "").trim(),
-        categorias,
+        categorias: new Set(datos.getAll("categoria")),
         origenes: new Set(datos.getAll("origen")),
         precioMax: Number(datos.get("precio")),
         orden: datos.get("orden") ?? "relevancia",
@@ -92,24 +86,14 @@ export async function iniciarCatalogo() {
     if (!formulario || !contenedor) return;
 
     try {
-        const respuesta = await fetch(
-            "./recursos/js/datos/productos.json"
-        );
-
-        if (!respuesta.ok) {
-            throw new Error("No se pudieron cargar los productos.");
-        }
-
-        const datos = await respuesta.json();
-        const productos = datos.productos;
-        const secciones = datos.secciones;
+        const { productos, secciones } = await cargarDatos();
 
         const actualizarCatalogo = () => {
             const filtros = leerFiltros(formulario);
 
             if (salidaPrecio) {
                 salidaPrecio.textContent =
-                    "Hasta $" + filtros.precioMax.toLocaleString("es-AR");
+                    "Hasta " + formatearPrecio(filtros.precioMax);
             }
 
             const productosFiltrados = filtrarProductos(productos, filtros);

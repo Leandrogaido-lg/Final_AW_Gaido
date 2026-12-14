@@ -1,4 +1,3 @@
-
 // Componente: bloque de resumen de pedido (carrito y pedido).
 import { calcularSubtotal } from "../almacen.js";
 import { calcularTotales, formatearPrecio, ENVIO_GRATIS_DESDE } from "../utilidades.js";
@@ -19,4 +18,5 @@ export function actualizarResumen() {
     const boton = document.querySelector("[data-resumen='confirmar']");
     if (boton) boton.setAttribute("aria-disabled", String(subtotal === 0));
 }
+ 
  

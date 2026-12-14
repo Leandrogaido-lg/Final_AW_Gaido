@@ -1,9 +1,8 @@
-
-// Vista: carrito. Renderiza los items y gestiona cantidades y eliminación.
 import {
     cambiarCantidad,
     eliminarDelCarrito,
     obtenerItemsDetallados,
+    cargarDatos,
 } from "../almacen.js";
 import { crearElemento, formatearPrecio } from "../utilidades.js";
 import { actualizarResumen } from "./resumen.js";
@@ -66,9 +65,17 @@ function renderizar(lista) {
     actualizarResumen();
 }
  
-export function iniciarCarrito() {
+export async function iniciarCarrito() {
     const lista = document.querySelector("#lista-carrito");
  
+    try {
+        await cargarDatos();
+    } catch (error) {
+        lista.textContent = "No pudimos cargar tu carrito. Intentá nuevamente más tarde.";
+        console.error(error);
+        return;
+    }
+
     lista.addEventListener("click", (e) => {
         const botonCant = e.target.closest("[data-cantidad]");
         const botonEliminar = e.target.closest("[data-eliminar]");
